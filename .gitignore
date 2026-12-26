@@ -4,3 +4,4 @@ __pycache__/
 rapport_sante.md
 venv/
 .atlas_planb_*.json
+.pytest_cache/
