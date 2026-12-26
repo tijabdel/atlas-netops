@@ -71,3 +71,35 @@ Exemples de champs :
 - Temps de réponse : 721 ms
 - Corps de la réponse : objet JSON contenant la liste
   des quatre équipements dans la clé response.
+
+  ## Niveau 1 — Inventaire réseau
+
+### 1. À quoi sert le paramètre timeout ?
+
+Le paramètre timeout limite le temps d'attente d'une
+requête HTTP. Sans cette limite, le programme risque de
+rester bloqué longtemps si la sandbox ne répond pas.
+
+Dans notre projet, DELAI est fixé à 15 secondes.
+
+### 2. Que fait raise_for_status() ?
+
+Cette méthode vérifie le statut de la réponse HTTP.
+Si le serveur retourne une erreur 4xx ou 5xx, elle
+déclenche une exception HTTPError.
+
+### 3. Pourquoi ranger les mots de passe dans .env
+plutôt que dans le code ?
+
+Le fichier .env permet de séparer les identifiants
+du code source. Il est exclu de Git par .gitignore,
+ce qui réduit le risque de divulgation des secrets.
+
+### 4. Quel est le risque de verify=False en production ?
+
+Ce paramètre désactive la vérification du certificat TLS.
+Il expose la communication aux attaques de type
+Man-in-the-Middle.
+
+Son utilisation est limitée aux sandboxes du projet.
+En production, la vérification TLS doit rester activée.
