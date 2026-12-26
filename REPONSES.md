@@ -103,3 +103,54 @@ Man-in-the-Middle.
 
 Son utilisation est limitée aux sandboxes du projet.
 En production, la vérification TLS doit rester activée.
+
+## Niveau 2 — Supervision du campus
+
+### 1. Les trois ressources renvoient-elles la même
+structure JSON ?
+
+Non. Les trois ressources possèdent une clé response,
+mais leur structure interne est différente.
+
+Network Health contient les scores et compteurs du réseau.
+Issues contient une liste d'incidents avec leur état
+et leur priorité.
+
+Client Health est la ressource la plus difficile à lire,
+car elle contient plusieurs structures imbriquées,
+notamment scoreDetail et scoreCategory.
+
+### 2. Combien de requêtes le rapport nécessite-t-il ?
+Comment le rendre plus rapide ?
+
+Le rapport nécessite 5 requêtes HTTP :
+
+- 1 requête POST pour obtenir le jeton.
+- 1 requête GET pour la santé du réseau.
+- 1 requête GET pour la santé des clients.
+- 1 requête GET pour les incidents.
+- 1 requête GET pour les équipements.
+
+Pour une exécution toutes les cinq minutes, on pourrait
+réutiliser le jeton tant qu'il reste valide et exécuter
+les requêtes GET indépendantes en parallèle.
+
+### 3. Comparez avec la supervision SNMP.
+
+SNMP permet de collecter des informations directement
+auprès des équipements réseau.
+
+Catalyst Center centralise les données du campus et
+fournit une API permettant d'obtenir des informations
+agrégées, des scores de santé et des incidents.
+
+Cela facilite l'automatisation et la supervision
+centralisée du réseau.
+
+### Validation du seuil de santé
+
+Le score réel étant de 100/100, le test avec un seuil
+de 100 a été effectué en mode Plan B sur un score de 75.
+
+Les trois règles d'alerte ont été validées sans
+modifier les équipements de la sandbox.

@@ -1,8 +1,10 @@
+from datetime import datetime
+from pathlib import Path
 from commun import PLAN_B, executer
 from inventaire import jeton, lire, equipements
 
 SEUIL_SANTE = 80
-
+FICHIER_RAPPORT = Path(__file__).resolve().parent / "rapport_sante.md"
 
 def collecter(token):
     """Collecte les données de supervision du campus."""
@@ -81,19 +83,111 @@ def generer_alertes(donnees):
 
     return alertes
 
+def generer_rapport(donnees):
+    """Construit le rapport Markdown de supervision."""
+
+    date = datetime.now().strftime("%d/%m/%Y %H:%M")
+    reseau = donnees["reseau"][0]
+    alertes = generer_alertes(donnees)
+
+    mode = "Plan B" if PLAN_B else "Sandbox réelle"
+
+    lignes = [
+        f"# État du campus Atlas · {date}",
+        "",
+        f"Mode : {mode}",
+        f"Seuil de santé : {SEUIL_SANTE}",
+        "",
+        "## Alertes",
+        ""
+    ]
+
+    if alertes:
+        lignes.extend(f"- {alerte}" for alerte in alertes)
+    else:
+        lignes.append("- Aucune alerte.")
+
+    # Partie 2 : équipements
+    lignes.extend([
+        "",
+        "## Équipements",
+        "",
+        f"- Score global : {reseau['healthScore']}/100",
+        f"- Total surveillé : {reseau['totalCount']}",
+        f"- Bonne santé : {reseau['goodCount']}",
+        f"- Santé moyenne : {reseau['fairCount']}",
+        f"- Mauvaise santé : {reseau['badCount']}",
+        "",
+        "| Nom | Adresse IP | État |",
+        "|---|---|---|"
+    ])
+
+    for appareil in donnees["equipements"]:
+        lignes.append(
+            f"| {appareil['hostname']} "
+            f"| {appareil['managementIpAddress']} "
+            f"| {appareil['reachabilityStatus']} |"
+        )
+
+    # Partie 3 : clients
+    lignes.extend([
+        "",
+        "## Clients",
+        "",
+        "| Catégorie | Nombre | Score |",
+        "|---|---|---|"
+    ])
+
+    for detail in donnees["clients"][0]["scoreDetail"]:
+        categorie = detail["scoreCategory"]["value"]
+        nombre = detail["clientCount"]
+        score = detail["scoreValue"]
+
+        score_affiche = "Aucun client" if score == -1 else str(score)
+
+        lignes.append(
+            f"| {categorie} | {nombre} | {score_affiche} |"
+        )
+
+    # Partie 4 : incidents actifs
+    lignes.extend([
+        "",
+        "## Incidents ouverts",
+        ""
+    ])
+
+    incidents = incidents_ouverts(donnees["incidents"])
+
+    if incidents:
+        lignes.extend([
+            "| Priorité | Incident | État |",
+            "|---|---|---|"
+        ])
+
+        for incident in incidents:
+            lignes.append(
+                f"| {incident['priority']} "
+                f"| {incident['name']} "
+                f"| {incident['status']} |"
+            )
+    else:
+        lignes.append("- Aucun incident ouvert.")
+
+    return "\n".join(lignes) + "\n"
+
 def main():
     token = jeton()
     donnees = collecter(token)
-    alertes = generer_alertes(donnees)
+
+    rapport = generer_rapport(donnees)
+
+    FICHIER_RAPPORT.write_text(
+        rapport,
+        encoding="utf-8"
+    )
 
     print("Mode :", "Plan B" if PLAN_B else "Sandbox réelle")
-    print("Alertes :")
-
-    if alertes:
-        for alerte in alertes:
-            print("-", alerte)
-    else:
-        print("Aucune alerte.")
+    print(f"Rapport généré : {FICHIER_RAPPORT.name}")
 
 
 if __name__ == "__main__":
