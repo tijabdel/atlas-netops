@@ -3,3 +3,4 @@ __pycache__/
 *.csv
 rapport_sante.md
 venv/
+.atlas_planb_*.json

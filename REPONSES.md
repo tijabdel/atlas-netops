@@ -154,3 +154,55 @@ de 100 a été effectué en mode Plan B sur un score de 75.
 
 Les trois règles d'alerte ont été validées sans
 modifier les équipements de la sandbox.
+
+## Niveau 3 — Configuration IOS XE
+
+### 1. Quels codes HTTP obtient-on après deux créations ?
+
+La première exécution renvoie HTTP 201 Created,
+car Loopback197 n'existe pas encore.
+
+La deuxième renvoie HTTP 204 No Content,
+car la configuration est réappliquée à une
+ressource existante sans créer de doublon.
+
+Le PUT est une opération idempotente.
+
+### 2. Différence entre PUT, PATCH et POST
+
+- PUT : crée ou remplace une ressource à une URI connue.
+- PATCH : modifie partiellement une ressource existante.
+- POST : permet notamment de créer une ressource
+  sous une collection.
+
+### 3. Comparaison RESTCONF et NETCONF
+
+Les deux protocoles utilisent les mêmes modèles
+YANG ietf-interfaces et ietf-ip.
+
+RESTCONF transmet les données au format JSON
+via HTTPS, tandis que NETCONF utilise XML via SSH.
+
+Les deux lectures confirment la même configuration
+de Loopback197.
+
+### 4. Vérification avec la CLI
+
+La commande show running-config interface Loopback197
+affiche :
+
+interface Loopback197
+ description Projet Atlas - etudiant E97
+ ip address 10.100.97.1 255.255.255.255
+
+Cette configuration correspond exactement à celle
+envoyée par RESTCONF.
+
+### Validation du Plan B
+
+Un module de simulation locale permet de conserver
+l'état des objets créés hors ligne et de vérifier
+leur création, leur idempotence et leur suppression.
+
+Les fichiers originaux fournis par le professeur
+restent inchangés.
