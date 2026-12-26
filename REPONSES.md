@@ -206,3 +206,64 @@ leur création, leur idempotence et leur suppression.
 
 Les fichiers originaux fournis par le professeur
 restent inchangés.
+
+## Niveau 4 — Datacenter SDN avec ACI
+
+### 1. Que se passe-t-il après deux déploiements ?
+
+Les deux requêtes POST renvoient HTTP 200 OK.
+
+L'APIC conserve les mêmes objets et ne crée pas
+de doublons, car les ressources sont identifiées
+par leur nom et leur Distinguished Name (DN).
+
+Cette idempotence permet de réexécuter une
+automatisation sans multiplier les ressources.
+
+### 2. Quel EPG fournit et consomme le contrat ?
+
+L'EPG db fournit le contrat web-vers-db.
+L'EPG web consomme ce contrat.
+
+Le filtre postgresql autorise les communications
+TCP vers le port 5432.
+
+Un flux HTTP vers le port 80 n'est pas autorisé
+par ce contrat. Dans un environnement appliquant
+la politique ACI par défaut, ce trafic est bloqué
+en l'absence d'une autre autorisation.
+
+### 3. Lien entre l'interface APIC et le JSON
+
+Chaque objet visible dans l'interface graphique
+correspond à une classe du modèle ACI.
+
+- fvTenant : Tenant
+- fvCtx : VRF
+- fvBD : Bridge Domain
+- fvAp : Application Profile
+- fvAEPg : EPG
+- vzBrCP : Contrat
+- vzFilter : Filtre
+
+La hiérarchie des objets dans le JSON correspond
+à leur organisation dans l'interface APIC.
+
+### 4. Comparaison avec le niveau 3
+
+Au niveau 3, nous configurons directement
+un équipement à travers ses modèles YANG.
+
+Au niveau 4, nous décrivons une intention réseau
+sous forme de politiques transmises au contrôleur
+SDN APIC, qui se charge de leur application.
+
+### Vérification approfondie
+
+En plus des cinq objets principaux demandés,
+le script vérifie huit relations et paramètres,
+notamment les associations VRF, Bridge Domain,
+EPG, contrat et filtre TCP 5432.
+
+Le déploiement et le nettoyage ont aussi été
+validés en mode Plan B.
