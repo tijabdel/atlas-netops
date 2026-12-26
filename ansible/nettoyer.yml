@@ -1,0 +1,55 @@
+---
+- name: Nettoyer le datacenter Atlas E97
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_prompt:
+    - name: apic_user
+      prompt: Identifiant APIC
+      private: false
+
+    - name: apic_password
+      prompt: Mot de passe APIC
+      private: true
+
+  vars:
+    apic: &apic
+      host: sandboxapicdc.cisco.com
+      username: "{{ apic_user }}"
+      password: "{{ apic_password }}"
+      validate_certs: false
+      tenant: Atlas-E97
+
+  tasks:
+    - name: Rechercher le tenant
+      cisco.aci.aci_tenant:
+        <<: *apic
+        state: query
+      register: tenant_existant
+
+    - name: Verifier la propriete du tenant
+      ansible.builtin.assert:
+        that:
+          - tenant_existant.current | length == 0 or
+            tenant_existant.current[0].fvTenant.attributes.descr
+            == "Projet NetOps, etudiant E97"
+        fail_msg: "Suppression non autorisee"
+
+    - name: Supprimer le tenant Atlas-E97
+      cisco.aci.aci_tenant:
+        <<: *apic
+        state: absent
+
+    - name: Verifier la suppression
+      cisco.aci.aci_tenant:
+        <<: *apic
+        state: query
+      register: resultat
+
+    - name: Confirmer le nettoyage
+      ansible.builtin.assert:
+        that:
+          - resultat.current | length == 0
+        success_msg: "Tenant Atlas-E97 absent"
+        fail_msg: "Le tenant existe toujours"

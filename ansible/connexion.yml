@@ -1,0 +1,32 @@
+---
+- name: Tester la connexion Cisco APIC
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    apic_host: sandboxapicdc.cisco.com
+
+  vars_prompt:
+    - name: apic_user
+      prompt: Identifiant APIC
+      private: false
+
+    - name: apic_password
+      prompt: Mot de passe APIC
+      private: true
+
+  tasks:
+    - name: Rechercher le tenant E97
+      cisco.aci.aci_tenant:
+        host: "{{ apic_host }}"
+        username: "{{ apic_user }}"
+        password: "{{ apic_password }}"
+        validate_certs: false
+        tenant: Atlas-E97
+        state: query
+      register: resultat
+
+    - name: Afficher le résultat
+      ansible.builtin.debug:
+        msg: "Nombre de tenants Atlas-E97 : {{ resultat.current | length }}"

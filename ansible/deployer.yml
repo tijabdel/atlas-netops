@@ -1,0 +1,139 @@
+---
+- name: Deployer le datacenter Atlas E97
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_prompt:
+    - name: apic_user
+      prompt: Identifiant APIC
+      private: false
+
+    - name: apic_password
+      prompt: Mot de passe APIC
+      private: true
+
+  vars:
+    description_tenant: "Projet NetOps, etudiant E97"
+
+    apic: &apic
+      host: sandboxapicdc.cisco.com
+      username: "{{ apic_user }}"
+      password: "{{ apic_password }}"
+      validate_certs: false
+      tenant: Atlas-E97
+
+  tasks:
+    - name: Verifier le tenant existant
+      cisco.aci.aci_tenant:
+        <<: *apic
+        state: query
+      register: tenant_existant
+
+    - name: Verifier la propriete du tenant
+      ansible.builtin.assert:
+        that:
+          - tenant_existant.current | length == 0 or
+            tenant_existant.current[0].fvTenant.attributes.descr
+            == description_tenant
+        fail_msg: "Tenant existant non autorise"
+
+    - name: Creer le tenant
+      cisco.aci.aci_tenant:
+        <<: *apic
+        description: "{{ description_tenant }}"
+        state: present
+
+    - name: Creer le VRF
+      cisco.aci.aci_vrf:
+        <<: *apic
+        vrf_name: vrf-prod
+        state: present
+
+    - name: Creer le Bridge Domain
+      cisco.aci.aci_bd:
+        <<: *apic
+        bd: bd-boutique
+        vrf: vrf-prod
+        state: present
+
+    - name: Configurer le sous-reseau
+      cisco.aci.aci_bd_subnet:
+        <<: *apic
+        bd: bd-boutique
+        gateway: 10.197.1.1
+        mask: 24
+        state: present
+
+    - name: Creer le filtre PostgreSQL
+      cisco.aci.aci_filter:
+        <<: *apic
+        filter: postgresql
+        state: present
+
+    - name: Configurer le port TCP 5432
+      cisco.aci.aci_filter_entry:
+        <<: *apic
+        filter: postgresql
+        entry: tcp-5432
+        ether_type: ip
+        ip_protocol: tcp
+        dst_port_start: "5432"
+        dst_port_end: "5432"
+        state: present
+
+    - name: Creer le contrat
+      cisco.aci.aci_contract:
+        <<: *apic
+        contract: web-vers-db
+        state: present
+
+    - name: Creer le sujet du contrat
+      cisco.aci.aci_contract_subject:
+        <<: *apic
+        contract: web-vers-db
+        subject: sql
+        state: present
+
+    - name: Associer le filtre au contrat
+      cisco.aci.aci_contract_subject_to_filter:
+        <<: *apic
+        contract: web-vers-db
+        subject: sql
+        filter: postgresql
+        state: present
+
+    - name: Creer le profil applicatif
+      cisco.aci.aci_ap:
+        <<: *apic
+        ap: boutique
+        state: present
+
+    - name: Creer les EPG
+      cisco.aci.aci_epg:
+        <<: *apic
+        ap: boutique
+        epg: "{{ item }}"
+        bd: bd-boutique
+        state: present
+      loop:
+        - web
+        - db
+
+    - name: Configurer web comme consommateur
+      cisco.aci.aci_epg_to_contract:
+        <<: *apic
+        ap: boutique
+        epg: web
+        contract: web-vers-db
+        contract_type: consumer
+        state: present
+
+    - name: Configurer db comme fournisseur
+      cisco.aci.aci_epg_to_contract:
+        <<: *apic
+        ap: boutique
+        epg: db
+        contract: web-vers-db
+        contract_type: provider
+        state: present
