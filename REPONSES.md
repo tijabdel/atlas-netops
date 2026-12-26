@@ -267,3 +267,27 @@ EPG, contrat et filtre TCP 5432.
 
 Le déploiement et le nettoyage ont aussi été
 validés en mode Plan B.
+
+## Niveau 5 — Orchestration centralisée
+
+Le script `atlas.py` centralise les opérations réseau dans une interface CLI unique.
+
+| Commande | Fonction |
+|---|---|
+| inventaire | Inventorier les équipements du campus |
+| sante | Générer le rapport de santé |
+| deployer | Déployer la Loopback197 et le tenant Atlas-E97 |
+| etat | Vérifier la présence des ressources |
+| nettoyer | Supprimer les ressources créées |
+
+### Idempotence
+
+Deux déploiements successifs ne créent pas de ressources en double. Deux nettoyages successifs ne provoquent pas d'erreur lorsque les ressources sont déjà absentes.
+
+### Résultats des tests
+
+- Sandbox réelle : succès.
+- Plan B : succès.
+- Vérification des relations ACI : 8/8.
+- Nettoyage final : confirmé.
+- Interface CLI et aide intégrée : fonctionnelles.
